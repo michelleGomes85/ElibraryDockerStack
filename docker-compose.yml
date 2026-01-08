@@ -1,0 +1,48 @@
+services:
+  postgres-db:
+    image: michelle85/elibrary-db:1.0
+    container_name: postgres-db
+    environment:
+      POSTGRES_DB: elibrary
+      POSTGRES_USER: aluno
+      POSTGRES_PASSWORD: aluno
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U aluno -d elibrary"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - backend-net
+      - admin-net
+
+  wildfly-server:
+    image: michelle85/elibrary-app:1.0
+    container_name: wildfly-server
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    networks:
+      - backend-net
+
+  pgadmin:
+    image: michelle85/elibrarypgadmin:1.0 
+    container_name: pgadmin-ui
+    environment:
+      PGADMIN_DEFAULT_EMAIL: aluno@example.com
+      PGADMIN_DEFAULT_PASSWORD: aluno
+      PGADMIN_CONFIG_SERVER_MODE: "True"
+    ports:
+      - "5050:80"
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    networks:
+      - admin-net
+
+networks:
+  backend-net:  # Rede isolada App <-> DB
+    driver: bridge
+  admin-net:    # Rede isolada pgAdmin <-> DB
+    driver: bridge
